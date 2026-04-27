@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Print Studio">
+<meta name="theme-color" content="#F96319">
+<meta name="description" content="Design and order custom printed merchandise. Upload your logo, customise any product, and get it delivered across the UAE.">
+<title>Next Print Studio — Your Brand. Amplified.</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:Calibri,'Segoe UI',sans-serif;background:#e0e0e0}
+input,select,button,textarea{font-family:inherit}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:#555;border-radius:2px}
+#loading{position:fixed;inset:0;background:#1E1E1E;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity .4s}
+#loading h1{font-family:'Arial Black',sans-serif;color:#F96319;font-size:32px;letter-spacing:2px;margin-bottom:8px}
+#loading p{color:#555;font-size:13px}
+#root{height:100%;display:none}
+@media(max-width:900px){
+  html,body{overflow:auto}
+  body{overflow-x:hidden}
+}
+</style>
+</head>
+<body>
+
+<div id="loading"><h1>NEXT ↗</h1><p>Loading Print Studio...</p></div>
+<div id="root"></div>
+
+<script>
+/* PWA manifest injected as blob URL */
+(function(){
+  var ico='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="90" fill="#F96319"/><text x="256" y="330" text-anchor="middle" font-family="Arial Black" font-size="240" fill="white">NP</text></svg>';
+  var manifest={name:"Next Print Studio",short_name:"Print Studio",description:"Design & order custom printed merchandise",start_url:".",display:"standalone",orientation:"portrait-primary",background_color:"#1E1E1E",theme_color:"#F96319",icons:[{src:"data:image/svg+xml,"+encodeURIComponent(ico),sizes:"512x512",type:"image/svg+xml"}]};
+  try{var b=new Blob([JSON.stringify(manifest)],{type:'application/json'});var u=URL.createObjectURL(b);var l=document.createElement('link');l.rel='manifest';l.href=u;document.head.appendChild(l);}catch(e){}
+  var ai=document.createElement('link');ai.rel='apple-touch-icon';
+  ai.href="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" rx="36" fill="#F96319"/><text x="90" y="116" text-anchor="middle" font-family="Arial Black" font-size="80" fill="white">NP</text></svg>');
+  document.head.appendChild(ai);
+})();
+</script>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel" data-presets="react">
+const {useState,useRef,useCallback,useEffect}=React;
+
+/* ── ICONS ─────────────────────────────────────────────────────────────────── */
+const Ic={
+  cart:({s=15,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>,
+  up:({s=15,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
+  T:({s=15,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>,
+  lay:({s=15,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2"><polygon points="12 2 2 7 12 12 22 7"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>,
+  eye:({s=15,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>,
+  del:({s=15,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>,
+  plus:({s=15,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+  minus:({s=15,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+  ok:({s=15,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>,
+  pal:({s=15,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>,
+  img:({s=15,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>,
+  dw:({s=14,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>,
+  undo:({s=14,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.6"/></svg>,
+  mv:({s=13,c="currentColor"})=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>,
+};
+
+/* ── DATA ───────────────────────────────────────────────────────────────────── */
+const PRODUCTS=[
+  {id:"tshirt",name:"Classic T-Shirt",cat:"Apparel",emoji:"👕",minQty:10,
+   colors:[{n:"White",h:"#FFFFFF",b:"#ddd"},{n:"Black",h:"#222"},{n:"Navy",h:"#1B3A6B"},{n:"Red",h:"#CC2936"},{n:"Grey",h:"#888"}],
+   sizes:["XS","S","M","L","XL","2XL","3XL"],areas:["Front","Back","Left Chest"],
+   tiers:[{lo:10,hi:24,p:32},{lo:25,hi:49,p:28},{lo:50,hi:99,p:25},{lo:100,hi:9999,p:22}]},
+  {id:"mug",name:"Ceramic Mug 11oz",cat:"Drinkware",emoji:"☕",minQty:12,
+   colors:[{n:"White",h:"#FFFFFF",b:"#ddd"},{n:"Black",h:"#222"},{n:"Navy",h:"#1B3A6B"}],
+   sizes:[],areas:["Wrap","Handle Side"],
+   tiers:[{lo:12,hi:24,p:22},{lo:25,hi:49,p:19},{lo:50,hi:99,p:16},{lo:100,hi:9999,p:14}]},
+  {id:"hoodie",name:"Premium Hoodie",cat:"Apparel",emoji:"🧥",minQty:5,
+   colors:[{n:"Black",h:"#222"},{n:"Grey",h:"#888"},{n:"Navy",h:"#1B3A6B"}],
+   sizes:["S","M","L","XL","2XL"],areas:["Front","Back"],
+   tiers:[{lo:5,hi:14,p:79},{lo:15,hi:29,p:69},{lo:30,hi:99,p:59},{lo:100,hi:9999,p:52}]},
+  {id:"tote",name:"Canvas Tote Bag",cat:"Bags",emoji:"👜",minQty:20,
+   colors:[{n:"Natural",h:"#F5E6C8",b:"#c8b890"},{n:"Black",h:"#222"}],
+   sizes:[],areas:["Front","Back"],
+   tiers:[{lo:20,hi:49,p:18},{lo:50,hi:99,p:15},{lo:100,hi:199,p:12},{lo:200,hi:9999,p:10}]},
+  {id:"notebook",name:"A5 Hardcover Notebook",cat:"Stationery",emoji:"📓",minQty:25,
+   colors:[{n:"Black",h:"#222"},{n:"White",h:"#FFFFFF",b:"#ddd"},{n:"Brown",h:"#8B5E3C"}],
+   sizes:[],areas:["Cover","Spine"],
+   tiers:[{lo:25,hi:49,p:22},{lo:50,hi:99,p:18},{lo:100,hi:199,p:15},{lo:200,hi:9999,p:12}]},
+  {id:"cap",name:"Snapback Cap",cat:"Apparel",emoji:"🧢",minQty:10,
+   colors:[{n:"Black",h:"#222"},{n:"White",h:"#FFFFFF",b:"#ddd"},{n:"Navy",h:"#1B3A6B"},{n:"Red",h:"#CC2936"}],
+   sizes:["One Size"],areas:["Front Panel","Side"],
+   tiers:[{lo:10,hi:24,p:38},{lo:25,hi:49,p:33},{lo:50,hi:99,p:28},{lo:100,hi:9999,p:24}]},
+];
+
+const ZONES={
+  tshirt:{Front:{t:"28%",l:"27%",w:"46%",h:"40%"},Back:{t:"28%",l:"27%",w:"46%",h:"40%"},"Left Chest":{t:"28%",l:"32%",w:"20%",h:"18%"}},
+  mug:{Wrap:{t:"22%",l:"14%",w:"68%",h:"54%"},"Handle Side":{t:"22%",l:"58%",w:"26%",h:"48%"}},
+  hoodie:{Front:{t:"32%",l:"28%",w:"44%",h:"34%"},Back:{t:"28%",l:"28%",w:"44%",h:"38%"}},
+  tote:{Front:{t:"28%",l:"18%",w:"62%",h:"50%"},Back:{t:"28%",l:"18%",w:"62%",h:"50%"}},
+  notebook:{Cover:{t:"18%",l:"24%",w:"60%",h:"65%"},Spine:{t:"14%",l:"8%",w:"12%",h:"70%"}},
+  cap:{"Front Panel":{t:"20%",l:"32%",w:"38%",h:"44%"},Side:{t:"24%",l:"62%",w:"24%",h:"34%"}},
+};
+
+const SHAPES=[{id:"rect",lb:"■"},{id:"circle",lb:"●"},{id:"tri",lb:"▲"},{id:"star",lb:"★"},{id:"heart",lb:"♥"},{id:"arrow",lb:"➔"},{id:"hex",lb:"⬡"},{id:"line",lb:"─"}];
+const FONTS=["Arial Black","Impact","Montserrat","Oswald","Dancing Script","Roboto Condensed"];
+const COLORS=["#F96319","#1E1E1E","#FFFFFF","#CC2936","#1B3A6B","#FFD700","#00A651","#9B59B6"];
+
+function price(tiers,qty){return(tiers.find(t=>qty>=t.lo&&qty<=t.hi)||tiers[tiers.length-1]).p;}
+
+/* ── SVG MOCKUPS ────────────────────────────────────────────────────────────── */
+function TShirt({col}){const s=col==="#FFFFFF"?"#ddd":"rgba(0,0,0,0.07)";return<svg viewBox="0 0 300 320" style={{width:"100%",height:"100%"}}><path d="M90,30 L28,82 L65,96 L65,282 L235,282 L235,96 L272,82 L210,30 Q190,58 150,58 Q110,58 90,30Z" fill={col} stroke={s} strokeWidth="1.5"/><path d="M90,30 Q150,72 210,30" fill="none" stroke={s} strokeWidth="2"/></svg>;}
+function Mug({col}){const s=col==="#FFFFFF"?"#ddd":"rgba(0,0,0,0.07)";return<svg viewBox="0 0 300 300" style={{width:"100%",height:"100%"}}><rect x="48" y="68" width="164" height="162" rx="14" fill={col} stroke={s} strokeWidth="1.5"/><path d="M212,95 Q272,95 272,148 Q272,202 212,202" fill="none" stroke={col==="#FFFFFF"?"#bbb":"rgba(0,0,0,0.14)"} strokeWidth="18" strokeLinecap="round"/><rect x="48" y="62" width="164" height="18" rx="8" fill={col==="#FFFFFF"?"#e8e8e8":"rgba(255,255,255,0.1)"}/></svg>;}
+function Tote({col}){const s=(col==="#F5E6C8"||col==="#FFFFFF")?"#c8b890":"rgba(255,255,255,0.14)";return<svg viewBox="0 0 300 340" style={{width:"100%",height:"100%"}}><path d="M102,78 Q100,28 132,28 Q164,28 162,78" fill="none" stroke={s} strokeWidth="12" strokeLinecap="round"/><path d="M138,78 Q136,28 168,28 Q200,28 198,78" fill="none" stroke={s} strokeWidth="12" strokeLinecap="round"/><rect x="38" y="74" width="224" height="235" rx="8" fill={col} stroke={col==="#F5E6C8"?"#c8b890":col==="#FFFFFF"?"#ddd":"rgba(0,0,0,0.07)"} strokeWidth="1.5"/></svg>;}
+function Notebook({col}){return<svg viewBox="0 0 280 340" style={{width:"100%",height:"100%"}}><rect x="46" y="30" width="192" height="270" rx="4" fill="#e4e4e4"/><rect x="28" y="26" width="30" height="278" rx="4" fill={col==="#222"?"#333":col==="#FFFFFF"?"#d8d8d8":"#7a4f30"}/><rect x="50" y="26" width="192" height="278" rx="4" fill={col} stroke={col==="#FFFFFF"?"#ddd":"rgba(0,0,0,0.07)"} strokeWidth="1"/>{[68,104,140,176,212,248].map(y=><ellipse key={y} cx="43" cy={y} rx="8" ry="5" fill="none" stroke="#aaa" strokeWidth="2"/>)}</svg>;}
+function Hoodie({col}){const inner=col==="#222"?"#333":col==="#888"?"#777":"#163568";return<svg viewBox="0 0 320 340" style={{width:"100%",height:"100%"}}><path d="M102,26 L28,92 L66,112 L54,302 L266,302 L254,112 L292,92 L218,26 Q196,52 160,57 Q124,52 102,26Z" fill={col} stroke="rgba(0,0,0,0.04)" strokeWidth="1"/><path d="M102,26 Q160,-14 218,26 Q198,67 160,73 Q122,67 102,26Z" fill={inner}/><rect x="112" y="196" width="96" height="50" rx="5" fill="rgba(0,0,0,0.07)"/></svg>;}
+function Cap({col}){return<svg viewBox="0 0 300 240" style={{width:"100%",height:"100%"}}><ellipse cx="158" cy="178" rx="138" ry="24" fill={col==="#FFFFFF"?"#e0e0e0":"rgba(0,0,0,0.24)"}/><rect x="20" y="160" width="276" height="22" rx="10" fill={col==="#FFFFFF"?"#d8d8d8":"rgba(0,0,0,0.2)"}/><path d="M52,164 Q52,38 160,28 Q268,38 268,164Z" fill={col} stroke={col==="#FFFFFF"?"#ddd":"rgba(0,0,0,0.07)"} strokeWidth="1"/><circle cx="160" cy="30" r="7" fill={col==="#FFFFFF"?"#ccc":"rgba(0,0,0,0.16)"}/></svg>;}
+const MOCK={tshirt:TShirt,mug:Mug,tote:Tote,notebook:Notebook,hoodie:Hoodie,cap:Cap};
+
+/* ── SHAPE ELEMENT ──────────────────────────────────────────────────────────── */
+function ShpEl({id,fill,stroke}){
+  const s={width:"100%",height:"100%"};
+  if(id==="rect")return<div style={{...s,background:fill,border:`2px solid ${stroke}`,borderRadius:4}}/>;
+  if(id==="circle")return<div style={{...s,background:fill,border:`2px solid ${stroke}`,borderRadius:"50%"}}/>;
+  if(id==="tri")return<svg viewBox="0 0 100 100" style={s}><polygon points="50,8 92,92 8,92" fill={fill} stroke={stroke} strokeWidth="3"/></svg>;
+  if(id==="star")return<svg viewBox="0 0 100 100" style={s}><polygon points="50,8 61,36 92,36 68,56 78,86 50,68 22,86 32,56 8,36 39,36" fill={fill} stroke={stroke} strokeWidth="2"/></svg>;
+  if(id==="heart")return<svg viewBox="0 0 100 100" style={s}><path d="M50,82C50,82,8,52,8,28C8,14,24,4,50,24C76,4,92,14,92,28C92,52,50,82,50,82Z" fill={fill} stroke={stroke} strokeWidth="2"/></svg>;
+  if(id==="arrow")return<svg viewBox="0 0 120 70" style={s}><path d="M8,35L80,35L80,12L112,35L80,58L80,35" fill={fill} stroke={stroke} strokeWidth="2"/></svg>;
+  if(id==="hex")return<svg viewBox="0 0 100 100" style={s}><polygon points="50,4 90,26 90,74 50,96 10,74 10,26" fill={fill} stroke={stroke} strokeWidth="2"/></svg>;
+  if(id==="line")return<div style={{width:"100%",height:4,marginTop:"48%",background:fill,borderRadius:2}}/>;
+  return null;
+}
+
+/* ── APP ────────────────────────────────────────────────────────────────────── */
+function App(){
+  const [view,setView]=useState("studio");
+  const [prod,setProd]=useState(PRODUCTS[0]);
+  const [col,setCol]=useState(PRODUCTS[0].colors[0]);
+  const [sz,setSz]=useState(PRODUCTS[0].sizes[0]||"");
+  const [area,setArea]=useState(PRODUCTS[0].areas[0]);
+  const [qty,setQty]=useState(PRODUCTS[0].minQty);
+  const [layers,setLayers]=useState([]);
+  const [selId,setSelId]=useState(null);
+  const [drag,setDrag]=useState(null);
+  const [rtab,setRtab]=useState("art");
+  const [cart,setCart]=useState([]);
+  const [toast,setToast]=useState(null);
+  const [scanning,setScanning]=useState(false);
+  const [tv,setTv]=useState("YOUR TEXT");
+  const [tf,setTf]=useState("Arial Black");
+  const [ts,setTs]=useState(28);
+  const [tc,setTc]=useState("#F96319");
+  const [sc,setSc]=useState("#F96319");
+  const [form,setForm]=useState({name:"",email:"",phone:"",company:"",emirate:"",area:"",building:"",flat:"",pay:"card"});
+
+  const zoneRef=useRef(null);
+  const artRef=useRef(null);
+  const scanRef=useRef(null);
+  const oid=useRef("NPS-"+new Date().toISOString().slice(2,10).replace(/-/g,"")+"-"+String(Math.floor(Math.random()*900)+100));
+
+  useEffect(()=>{
+    document.getElementById("loading").style.opacity="0";
+    setTimeout(()=>{
+      document.getElementById("loading").style.display="none";
+      document.getElementById("root").style.display="block";
+    },400);
+  },[]);
+
+  const toast2=(msg,t="ok")=>{setToast({msg,t});setTimeout(()=>setToast(null),3000);};
+  const unitP=price(prod.tiers,qty);
+  const total=unitP*qty;
+  const zone=ZONES[prod.id]?.[area]||{t:"25%",l:"25%",w:"50%",h:"50%"};
+  const sel=layers.find(l=>l.id===selId);
+  const cartTotal=cart.reduce((s,i)=>s+i.tot,0);
+
+  const pickProd=p=>{setProd(p);setCol(p.colors[0]);setSz(p.sizes[0]||"");setArea(p.areas[0]);setQty(p.minQty);setLayers([]);setSelId(null);};
+
+  const handleScan=e=>{
+    if(!e.target.files[0])return;
+    setScanning(true);
+    setTimeout(()=>{const p=PRODUCTS[Math.floor(Math.random()*PRODUCTS.length)];pickProd(p);setScanning(false);toast2(`AI detected: ${p.name} — canvas ready!`);},2200);
+    e.target.value="";
+  };
+
+  const handleArt=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=ev=>{const id="l"+Date.now();setLayers(p=>[...p,{id,type:"img",src:ev.target.result,x:10,y:10,w:80,h:80,op:100,vis:true,lbl:f.name}]);setSelId(id);toast2("Artwork added ✓");};
+    r.readAsDataURL(f);e.target.value="";
+  };
+
+  const addText=()=>{if(!tv.trim())return;const id="l"+Date.now();setLayers(p=>[...p,{id,type:"txt",text:tv,font:tf,size:ts,color:tc,x:10,y:10,w:80,h:18,op:100,vis:true,lbl:tv}]);setSelId(id);toast2("Text added ✓");};
+  const addShp=sid=>{const id="l"+Date.now();setLayers(p=>[...p,{id,type:"shp",shp:sid,fill:sc,stroke:"#1E1E1E",x:20,y:20,w:60,h:60,op:100,vis:true,lbl:sid}]);setSelId(id);toast2("Shape added ✓");};
+  const delLay=id=>{setLayers(p=>p.filter(l=>l.id!==id));if(selId===id)setSelId(null);};
+  const updLay=(id,ch)=>setLayers(p=>p.map(l=>l.id===id?{...l,...ch}:l));
+  const togVis=id=>updLay(id,{vis:!layers.find(l=>l.id===id)?.vis});
+
+  /* drag */
+  const onMD=(e,id)=>{
+    e.stopPropagation();const lay=layers.find(l=>l.id===id);if(!lay)return;setSelId(id);
+    const el=e.touches?e.touches[0]:e;
+    const r=zoneRef.current.getBoundingClientRect();
+    setDrag({id,sx:el.clientX,sy:el.clientY,ox:lay.x,oy:lay.y,zw:r.width,zh:r.height});
+  };
+  const onMM=useCallback(e=>{
+    if(!drag)return;const ev=e.touches?e.touches[0]:e;
+    const dx=((ev.clientX-drag.sx)/drag.zw)*100;
+    const dy=((ev.clientY-drag.sy)/drag.zh)*100;
+    const lay=layers.find(l=>l.id===drag.id);if(!lay)return;
+    updLay(drag.id,{x:Math.max(0,Math.min(100-lay.w,drag.ox+dx)),y:Math.max(0,Math.min(100-lay.h,drag.oy+dy))});
+  },[drag,layers]);
+  const onMU=useCallback(()=>setDrag(null),[]);
+
+  useEffect(()=>{
+    if(drag){
+      window.addEventListener("mousemove",onMM);window.addEventListener("mouseup",onMU);
+      window.addEventListener("touchmove",onMM,{passive:false});window.addEventListener("touchend",onMU);
+    }
+    return()=>{
+      window.removeEventListener("mousemove",onMM);window.removeEventListener("mouseup",onMU);
+      window.removeEventListener("touchmove",onMM);window.removeEventListener("touchend",onMU);
+    };
+  },[drag,onMM,onMU]);
+
+  const addCart=()=>{
+    if(layers.filter(l=>l.vis).length===0){toast2("Add a design element first","err");return;}
+    setCart(p=>[...p,{id:"c"+Date.now(),name:prod.name,pid:prod.id,emoji:prod.emoji,col:col.n,sz,area,qty,unit:unitP,tot:total,nlayers:layers.length}]);
+    toast2(`Added ${qty} pcs to cart ✓`);
+  };
+
+  /* render layer */
+  const rndLay=lay=>{
+    if(!lay.vis)return null;
+    const isSel=selId===lay.id;
+    const base={position:"absolute",left:`${lay.x}%`,top:`${lay.y}%`,width:`${lay.w}%`,height:`${lay.h}%`,opacity:lay.op/100,cursor:"move",userSelect:"none",outline:isSel?"2px dashed #F96319":"2px solid transparent",outlineOffset:2,zIndex:layers.indexOf(lay)+1,touchAction:"none"};
+    const hnd=isSel&&<div style={{position:"absolute",bottom:-5,right:-5,width:10,height:10,background:"#F96319",borderRadius:"50%"}}/>;
+    if(lay.type==="img")return<div key={lay.id} style={base} onMouseDown={e=>onMD(e,lay.id)} onTouchStart={e=>onMD(e,lay.id)}><img src={lay.src} alt="" style={{width:"100%",height:"100%",objectFit:"contain",pointerEvents:"none",display:"block"}}/>{hnd}</div>;
+    if(lay.type==="txt")return<div key={lay.id} style={{...base,fontFamily:lay.font,fontSize:lay.size,color:lay.color,display:"flex",alignItems:"center",justifyContent:"center",whiteSpace:"nowrap",height:"auto"}} onMouseDown={e=>onMD(e,lay.id)} onTouchStart={e=>onMD(e,lay.id)}>{lay.text}{hnd}</div>;
+    if(lay.type==="shp")return<div key={lay.id} style={base} onMouseDown={e=>onMD(e,lay.id)} onTouchStart={e=>onMD(e,lay.id)}><ShpEl id={lay.shp} fill={lay.fill} stroke={lay.stroke}/>{hnd}</div>;
+  };
+
+  const MockComp=MOCK[prod.id]||TShirt;
+
+  /* ── SHARED TOKENS ── */
+  const O="#F96319",D="#1E1E1E",W="#FFFFFF";
+  const iL={width:"100%",padding:"9px 10px",border:"1px solid #e0e0e0",borderRadius:7,fontSize:13,color:"#1a1a1a",background:W};
+  const iD={width:"100%",padding:"9px 10px",background:"#2a2a2a",border:"1px solid #3a3a3a",borderRadius:7,color:W,fontSize:13};
+  const btnO={background:O,color:W,border:"none",borderRadius:9,padding:"11px 14px",cursor:"pointer",fontFamily:"'Arial Black',sans-serif",fontSize:14,width:"100%",display:"flex",alignItems:"center",justifyContent:"center",gap:6};
+
+  /* ── CART VIEW ── */
+  if(view==="cart")return(
+    <div style={{fontFamily:"Calibri,'Segoe UI',sans-serif",minHeight:"100vh",background:"#f4f4f4"}}>
+      <div style={{background:D,padding:"0 20px",height:50,display:"flex",alignItems:"center"}}>
+        <button onClick={()=>setView("studio")} style={{color:"#888",background:"none",border:"none",cursor:"pointer",fontSize:13,marginRight:16}}>← Studio</button>
+        <span style={{color:O,fontFamily:"'Arial Black',sans-serif",fontSize:17,flex:1}}>NEXT PRINT STUDIO ↗</span>
+      </div>
+      <div style={{maxWidth:820,margin:"32px auto",padding:"0 20px"}}>
+        <h2 style={{fontFamily:"'Arial Black',sans-serif",fontSize:24,marginBottom:18}}>Cart ({cart.length})</h2>
+        {cart.length===0?(
+          <div style={{background:W,borderRadius:14,padding:"60px 20px",textAlign:"center"}}>
+            <div style={{fontSize:40,marginBottom:12}}>🛒</div>
+            <div style={{color:"#888",marginBottom:20}}>Your cart is empty</div>
+            <button onClick={()=>setView("studio")} style={{...btnO,width:"auto",padding:"10px 24px"}}>Start Designing</button>
+          </div>
+        ):(
+          <>
+            {cart.map(item=>(
+              <div key={item.id} style={{background:W,borderRadius:12,padding:"16px 20px",marginBottom:10,display:"flex",gap:16,alignItems:"center",boxShadow:"0 1px 3px rgba(0,0,0,0.07)"}}>
+                <div style={{width:66,height:66,background:"#f0f0f0",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",fontSize:30,flexShrink:0}}>{item.emoji}</div>
+                <div style={{flex:1}}>
+                  <div style={{fontFamily:"'Arial Black',sans-serif",fontSize:14}}>{item.name}</div>
+                  <div style={{color:"#888",fontSize:12,marginTop:3}}>{item.col}{item.sz?` · ${item.sz}`:""} · {item.area} · {item.nlayers} layer{item.nlayers>1?"s":""}</div>
+                </div>
+                <div style={{textAlign:"right"}}>
+                  <div style={{fontFamily:"'Arial Black',sans-serif",fontSize:18,color:O}}>AED {item.tot.toLocaleString()}</div>
+                  <div style={{color:"#aaa",fontSize:11}}>{item.qty} pcs × AED {item.unit}</div>
+                </div>
+                <button onClick={()=>setCart(p=>p.filter(i=>i.id!==item.id))} style={{background:"none",border:"1px solid #eee",borderRadius:6,padding:6,cursor:"pointer",color:"#cc2200",display:"flex"}}><Ic.del s={14}/></button>
+              </div>
+            ))}
+            <div style={{background:W,borderRadius:12,padding:22,boxShadow:"0 1px 3px rgba(0,0,0,0.07)"}}>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:8,color:"#666",fontSize:14}}><span>Subtotal</span><span style={{fontWeight:"bold",color:"#1a1a1a"}}>AED {cartTotal.toLocaleString()}</span></div>
+              <div style={{display:"flex",justifyContent:"space-between",paddingBottom:14,borderBottom:"1px solid #eee",marginBottom:14,color:"#666",fontSize:14}}><span>Delivery</span><span style={{color:O}}>Calculated at checkout</span></div>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:18,fontSize:18}}>
+                <span style={{fontFamily:"'Arial Black',sans-serif"}}>Total</span>
+                <span style={{fontFamily:"'Arial Black',sans-serif",color:O}}>AED {cartTotal.toLocaleString()}</span>
+              </div>
+              <button onClick={()=>setView("checkout")} style={{...btnO,padding:14,fontSize:15}}>Proceed to Checkout →</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
+  /* ── CHECKOUT VIEW ── */
+  if(view==="checkout")return(
+    <div style={{fontFamily:"Calibri,'Segoe UI',sans-serif",minHeight:"100vh",background:"#f4f4f4"}}>
+      <div style={{background:D,padding:"0 20px",height:50,display:"flex",alignItems:"center"}}>
+        <button onClick={()=>setView("cart")} style={{color:"#888",background:"none",border:"none",cursor:"pointer",fontSize:13,marginRight:16}}>← Cart</button>
+        <span style={{color:O,fontFamily:"'Arial Black',sans-serif",fontSize:17,flex:1}}>NEXT PRINT STUDIO ↗</span>
+      </div>
+      <div style={{maxWidth:860,margin:"28px auto",padding:"0 20px",display:"grid",gridTemplateColumns:"1fr min(300px,100%)",gap:18,flexWrap:"wrap"}}>
+        <div>
+          <h2 style={{fontFamily:"'Arial Black',sans-serif",fontSize:22,marginBottom:16}}>Checkout</h2>
+          {[["Contact",[["name","Full Name"],["email","Email Address"],["phone","Phone (UAE)"],["company","Company (Optional)"]]],["Delivery Address",[["emirate","Emirate"],["area","Area / District"],["building","Building / Street"],["flat","Flat / Office No."]]]].map(([title,fields])=>(
+            <div key={title} style={{background:W,borderRadius:12,padding:18,marginBottom:12,boxShadow:"0 1px 3px rgba(0,0,0,0.07)"}}>
+              <div style={{fontFamily:"'Arial Black',sans-serif",fontSize:14,marginBottom:12}}>{title}</div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+                {fields.map(([f,lbl])=>f==="emirate"?(
+                  <select key={f} value={form[f]} onChange={e=>setForm(p=>({...p,[f]:e.target.value}))} style={iL}>
+                    <option value="">Select Emirate</option>
+                    {["Abu Dhabi","Dubai","Sharjah","Ajman","Ras Al Khaimah","Fujairah","Umm Al Quwain"].map(e=><option key={e}>{e}</option>)}
+                  </select>
+                ):(
+                  <input key={f} placeholder={lbl} value={form[f]} onChange={e=>setForm(p=>({...p,[f]:e.target.value}))} style={iL}/>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div style={{background:W,borderRadius:12,padding:18,boxShadow:"0 1px 3px rgba(0,0,0,0.07)"}}>
+            <div style={{fontFamily:"'Arial Black',sans-serif",fontSize:14,marginBottom:12}}>Payment Method</div>
+            <div style={{display:"flex",gap:8}}>
+              {[["card","💳 Card"],["bank","🏦 Bank Transfer"],["cod","💵 Cash on Delivery"]].map(([v,lbl])=>(
+                <button key={v} onClick={()=>setForm(p=>({...p,pay:v}))} style={{flex:1,padding:10,border:`2px solid ${form.pay===v?O:"#e0e0e0"}`,borderRadius:8,background:form.pay===v?"#fff8f4":W,cursor:"pointer",fontSize:11,fontFamily:"Calibri,sans-serif",fontWeight:form.pay===v?"bold":"normal"}}>{lbl}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div>
+          <div style={{background:W,borderRadius:12,padding:20,boxShadow:"0 1px 3px rgba(0,0,0,0.07)"}}>
+            <div style={{fontFamily:"'Arial Black',sans-serif",fontSize:14,marginBottom:12}}>Order Summary</div>
+            {cart.map(item=>(
+              <div key={item.id} style={{display:"flex",justifyContent:"space-between",marginBottom:7,fontSize:13}}>
+                <span style={{color:"#666"}}>{item.emoji} {item.name} × {item.qty}</span>
+                <span style={{fontWeight:"bold"}}>AED {item.tot}</span>
+              </div>
+            ))}
+            <div style={{borderTop:"1px solid #eee",paddingTop:10,marginTop:8,display:"flex",justifyContent:"space-between",fontFamily:"'Arial Black',sans-serif",fontSize:17}}>
+              <span>Total</span><span style={{color:O}}>AED {cartTotal.toLocaleString()}</span>
+            </div>
+            <button onClick={()=>setView("success")} style={{...btnO,marginTop:14,padding:14,fontSize:14}}>Place Order →</button>
+            <p style={{fontSize:10,color:"#aaa",textAlign:"center",marginTop:9}}>🔒 Secure · UAE delivery 3–5 business days</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  /* ── SUCCESS VIEW ── */
+  if(view==="success")return(
+    <div style={{fontFamily:"Calibri,'Segoe UI',sans-serif",minHeight:"100vh",background:"#f4f4f4",display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+      <div style={{background:W,borderRadius:18,padding:"52px 44px",textAlign:"center",maxWidth:440,width:"100%",boxShadow:"0 4px 24px rgba(0,0,0,0.1)"}}>
+        <div style={{width:70,height:70,background:O,borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 20px",fontSize:26,color:W}}>✓</div>
+        <h2 style={{fontFamily:"'Arial Black',sans-serif",fontSize:24,marginBottom:8}}>Order Placed!</h2>
+        <p style={{color:"#888",marginBottom:20,lineHeight:1.6}}>Your design is in production. We'll keep you updated every step of the way.</p>
+        <div style={{background:"#f8f8f8",borderRadius:10,padding:"12px 20px",marginBottom:22}}>
+          <div style={{color:"#aaa",fontSize:10,marginBottom:4,fontWeight:"bold",letterSpacing:"0.8px"}}>ORDER ID</div>
+          <div style={{fontFamily:"'Arial Black',sans-serif",fontSize:22,color:O}}>{oid.current}</div>
+        </div>
+        <div style={{display:"flex",gap:10,justifyContent:"center"}}>
+          <button onClick={()=>{setCart([]);setView("studio");setLayers([]);}} style={{...btnO,width:"auto",padding:"10px 22px"}}>New Design ↗</button>
+          <button style={{padding:"10px 22px",border:`2px solid ${D}`,background:"none",borderRadius:9,cursor:"pointer",fontFamily:"'Arial Black',sans-serif",fontSize:13}}>Track Order</button>
+        </div>
+      </div>
+    </div>
+  );
+
+  /* ── STUDIO VIEW ── */
+  return(
+    <div style={{fontFamily:"Calibri,'Segoe UI',sans-serif",height:"100vh",display:"flex",flexDirection:"column",overflow:"hidden",background:"#e0e0e0"}}>
+
+      {/* Toast */}
+      {toast&&<div style={{position:"fixed",top:14,left:"50%",transform:"translateX(-50%)",background:toast.t==="err"?"#cc2200":D,color:W,padding:"8px 16px",borderRadius:8,zIndex:9999,fontSize:13,fontWeight:"bold",boxShadow:"0 4px 14px rgba(0,0,0,0.28)",display:"flex",alignItems:"center",gap:8,whiteSpace:"nowrap"}}>
+        {toast.t!=="err"&&<span style={{color:O}}>✓</span>}{toast.msg}
+      </div>}
+
+      <input ref={artRef} type="file" accept="image/*" style={{display:"none"}} onChange={handleArt}/>
+      <input ref={scanRef} type="file" accept="image/*" capture="environment" style={{display:"none"}} onChange={handleScan}/>
+
+      {/* Header */}
+      <header style={{background:D,padding:"0 18px",height:50,display:"flex",alignItems:"center",flexShrink:0,zIndex:100}}>
+        <div style={{flex:1,display:"flex",alignItems:"center",gap:6}}>
+          <span style={{color:O,fontFamily:"'Arial Black',sans-serif",fontSize:19,letterSpacing:1}}>NEXT</span>
+          <span style={{color:"rgba(255,255,255,0.4)",fontSize:13,fontFamily:"'Arial Black',sans-serif"}}>PRINT STUDIO</span>
+          <span style={{color:O,fontSize:14,marginLeft:2}}>↗</span>
+        </div>
+        <span style={{color:"#555",fontSize:11,marginRight:14,display:"none"}}>Your Brand. Amplified.</span>
+        <button onClick={()=>setView("cart")} style={{background:cart.length?O:"rgba(255,255,255,0.1)",color:W,border:"none",padding:"6px 13px",borderRadius:8,cursor:"pointer",fontFamily:"'Arial Black',sans-serif",fontSize:13,display:"flex",alignItems:"center",gap:6}}>
+          <Ic.cart s={14}/>{cart.length>0?`Cart (${cart.length})`:"Cart"}
+        </button>
+      </header>
+
+      {/* Description bar */}
+      <div style={{background:O,padding:"6px 18px",display:"flex",alignItems:"center",justifyContent:"center",gap:20,flexShrink:0,flexWrap:"wrap"}}>
+        <span style={{color:W,fontSize:11}}>📦 <strong>Choose a product</strong> or snap a photo</span>
+        <span style={{color:"rgba(255,255,255,0.4)",fontSize:11}}>·</span>
+        <span style={{color:W,fontSize:11}}>🎨 <strong>Customise</strong> with your logo, text & shapes</span>
+        <span style={{color:"rgba(255,255,255,0.4)",fontSize:11}}>·</span>
+        <span style={{color:W,fontSize:11}}>🚚 <strong>Order</strong> — delivered across the UAE</span>
+      </div>
+
+      {/* 3-panel */}
+      <div style={{flex:1,display:"grid",gridTemplateColumns:"274px 1fr 262px",overflow:"hidden"}}>
+
+        {/* LEFT */}
+        <div style={{background:D,display:"flex",flexDirection:"column",overflow:"hidden",borderRight:"1px solid #2a2a2a"}}>
+          <div style={{flex:1,overflowY:"auto",padding:13}}>
+
+            <span style={{color:"#666",fontSize:10,letterSpacing:"0.8px",marginBottom:7,display:"block",fontWeight:"bold"}}>STEP 1 — CHOOSE PRODUCT</span>
+
+            {/* Scan */}
+            <button onClick={()=>scanRef.current.click()} style={{width:"100%",background:scanning?"#2a2a2a":"rgba(249,99,25,0.1)",border:"2px dashed "+O,borderRadius:10,padding:"13px 10px",cursor:"pointer",color:W,textAlign:"center",marginBottom:10}}>
+              {scanning?<><div style={{color:O,fontSize:16,marginBottom:3}}>⏳</div><div style={{fontSize:12,color:O,fontWeight:"bold"}}>Identifying product...</div><div style={{fontSize:10,color:"#555",marginTop:2}}>AI is scanning your image</div></>
+              :<><div style={{fontSize:20,marginBottom:3}}>📷</div><div style={{fontSize:12,fontWeight:"bold"}}>Scan / Upload any product</div><div style={{fontSize:10,color:"#666",marginTop:2}}>AI identifies it automatically</div></>}
+            </button>
+
+            <div style={{display:"flex",alignItems:"center",gap:8,margin:"8px 0"}}>
+              <div style={{flex:1,height:1,background:"#2a2a2a"}}/><span style={{color:"#444",fontSize:10}}>OR</span><div style={{flex:1,height:1,background:"#2a2a2a"}}/>
+            </div>
+
+            <div style={{position:"relative",marginBottom:13}}>
+              <select value={prod.id} onChange={e=>{const p=PRODUCTS.find(x=>x.id===e.target.value);if(p)pickProd(p);}} style={{...iD,paddingRight:26,appearance:"none",cursor:"pointer"}}>
+                {PRODUCTS.map(p=><option key={p.id} value={p.id}>{p.emoji} {p.name}</option>)}
+              </select>
+              <Ic.dw s={13} c="#666" style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",pointerEvents:"none"}}/>
+            </div>
+
+            {/* Config card */}
+            <div style={{background:"#232323",borderRadius:10,padding:12,marginBottom:12}}>
+              <div style={{color:O,fontFamily:"'Arial Black',sans-serif",fontSize:13,marginBottom:5}}>{prod.name}</div>
+              <div style={{color:"#555",fontSize:11,marginBottom:10}}>Min {prod.minQty} pcs · {prod.cat}</div>
+
+              <div style={{marginBottom:9}}>
+                <span style={{color:"#666",fontSize:10,letterSpacing:"0.8px",display:"block",marginBottom:5,fontWeight:"bold"}}>COLOR: <span style={{color:"#aaa",fontWeight:"normal"}}>{col.n}</span></span>
+                <div style={{display:"flex",gap:5,flexWrap:"wrap"}}>
+                  {prod.colors.map(c=><button key={c.n} onClick={()=>setCol(c)} title={c.n} style={{width:22,height:22,borderRadius:"50%",background:c.h,border:`2px solid ${col.n===c.n?O:"transparent"}`,cursor:"pointer",outline:col.n===c.n?"none":`1px solid ${c.b||"rgba(255,255,255,0.15)"}`,transform:col.n===c.n?"scale(1.2)":"scale(1)",transition:"transform .1s"}}/>)}
+                </div>
+              </div>
+
+              {prod.sizes.length>0&&<div style={{marginBottom:9}}>
+                <span style={{color:"#666",fontSize:10,letterSpacing:"0.8px",display:"block",marginBottom:5,fontWeight:"bold"}}>SIZE: <span style={{color:"#aaa",fontWeight:"normal"}}>{sz}</span></span>
+                <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
+                  {prod.sizes.map(s=><button key={s} onClick={()=>setSz(s)} style={{padding:"3px 8px",borderRadius:4,fontSize:10,border:`1px solid ${sz===s?O:"#3a3a3a"}`,background:sz===s?O:"#333",color:W,cursor:"pointer"}}>{s}</button>)}
+                </div>
+              </div>}
+
+              <div>
+                <span style={{color:"#666",fontSize:10,letterSpacing:"0.8px",display:"block",marginBottom:5,fontWeight:"bold"}}>PRINT AREA</span>
+                <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
+                  {prod.areas.map(a=><button key={a} onClick={()=>setArea(a)} style={{padding:"3px 9px",borderRadius:4,fontSize:10,border:`1px solid ${area===a?O:"#3a3a3a"}`,background:area===a?O:"#333",color:W,cursor:"pointer"}}>{a}</button>)}
+                </div>
+              </div>
+            </div>
+
+            {/* Qty & pricing */}
+            <div style={{background:"#232323",borderRadius:10,padding:12,marginBottom:12}}>
+              <span style={{color:"#666",fontSize:10,letterSpacing:"0.8px",marginBottom:8,display:"block",fontWeight:"bold"}}>QUANTITY & PRICING</span>
+              <div style={{display:"flex",alignItems:"center",gap:9,marginBottom:11}}>
+                <button onClick={()=>setQty(q=>Math.max(prod.minQty,q-1))} style={{width:28,height:28,borderRadius:6,background:"#333",border:"1px solid #444",color:W,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}><Ic.minus s={12}/></button>
+                <span style={{color:W,fontFamily:"'Arial Black',sans-serif",fontSize:20,minWidth:34,textAlign:"center"}}>{qty}</span>
+                <button onClick={()=>setQty(q=>q+1)} style={{width:28,height:28,borderRadius:6,background:"#333",border:"1px solid #444",color:W,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}><Ic.plus s={12}/></button>
+                <span style={{color:"#444",fontSize:10}}>min {prod.minQty}</span>
+              </div>
+              {prod.tiers.map(t=>{const act=qty>=t.lo&&qty<=t.hi;return(
+                <div key={t.lo} style={{display:"flex",justifyContent:"space-between",padding:"3px 6px",borderRadius:4,background:act?"rgba(249,99,25,0.13)":"transparent",marginBottom:2}}>
+                  <span style={{color:act?O:"#555",fontSize:11}}>{t.lo}–{t.hi===9999?"100+":t.hi} pcs</span>
+                  <span style={{color:act?O:"#555",fontSize:11,fontWeight:act?"bold":"normal"}}>AED {t.p}/pc{act?" ←":""}</span>
+                </div>
+              );})}
+              <div style={{borderTop:"1px solid #2a2a2a",marginTop:8,paddingTop:8,display:"flex",justifyContent:"space-between",alignItems:"baseline"}}>
+                <span style={{color:"#666",fontSize:12}}>Total</span>
+                <div style={{textAlign:"right"}}>
+                  <div style={{color:O,fontFamily:"'Arial Black',sans-serif",fontSize:21}}>AED {total.toLocaleString()}</div>
+                  <div style={{color:"#555",fontSize:10}}>AED {unitP}/pc</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style={{padding:"11px 13px",borderTop:"1px solid #2a2a2a",flexShrink:0}}>
+            <button onClick={addCart} style={{...btnO,padding:12,fontSize:14}}><Ic.cart s={16}/> Add to Cart</button>
+            <div style={{textAlign:"center",color:"#444",fontSize:11,marginTop:6}}>{layers.filter(l=>l.vis).length===0?"⚠ Add a design element first":`${layers.filter(l=>l.vis).length} design element${layers.length>1?"s":""} on canvas`}</div>
+          </div>
+        </div>
+
+        {/* CENTER */}
+        <div style={{background:"#d8d8d8",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",position:"relative",overflow:"hidden"}}>
+          {/* toolbar */}
+          <div style={{position:"absolute",top:14,background:W,borderRadius:10,padding:"5px 9px",display:"flex",gap:2,boxShadow:"0 2px 10px rgba(0,0,0,0.1)",zIndex:10}}>
+            {[
+              {icon:<Ic.up s={13}/>,tip:"Upload Art",fn:()=>artRef.current.click()},
+              {icon:<Ic.T s={13}/>,tip:"Add Text",fn:()=>setRtab("txt")},
+              {icon:<span style={{fontSize:13}}>⬡</span>,tip:"Shapes",fn:()=>setRtab("shp")},
+              null,
+              {icon:<Ic.undo s={13}/>,tip:"Undo",fn:()=>{setLayers(p=>p.slice(0,-1));setSelId(null);}},
+              {icon:<Ic.del s={13}/>,tip:"Clear",fn:()=>{setLayers([]);setSelId(null);}},
+            ].map((btn,i)=>btn?(
+              <button key={i} onClick={btn.fn} title={btn.tip} style={{padding:"5px 7px",background:"none",border:"none",cursor:"pointer",borderRadius:6,color:"#444",display:"flex",alignItems:"center",fontSize:11}}
+                onMouseEnter={e=>e.currentTarget.style.background="#f0f0f0"}
+                onMouseLeave={e=>e.currentTarget.style.background="none"}>{btn.icon}</button>
+            ):<div key={i} style={{width:1,height:17,background:"#e0e0e0",margin:"0 2px"}}/>)}
+          </div>
+
+          {/* mockup */}
+          <div style={{position:"relative",width:310,height:350,flexShrink:0}}>
+            <div style={{position:"absolute",inset:0}}><MockComp col={col.h}/></div>
+            <div ref={zoneRef} style={{position:"absolute",top:zone.t,left:zone.l,width:zone.w,height:zone.h,border:"2px dashed rgba(249,99,25,0.52)",borderRadius:4,cursor:layers.length===0?"pointer":"default",overflow:"hidden",background:layers.length===0?"rgba(249,99,25,0.04)":"transparent"}}
+              onClick={()=>layers.length===0&&artRef.current.click()}
+              onMouseDown={()=>setSelId(null)}>
+              {layers.length===0&&<div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3}}>
+                <Ic.up s={18} c="rgba(249,99,25,0.5)"/>
+                <span style={{color:"rgba(249,99,25,0.6)",fontSize:10,fontWeight:"bold"}}>Click to upload</span>
+              </div>}
+              {layers.map(rndLay)}
+            </div>
+            <div style={{position:"absolute",bottom:6,left:"50%",transform:"translateX(-50%)",background:"rgba(0,0,0,0.52)",color:W,fontSize:10,padding:"2px 8px",borderRadius:4,whiteSpace:"nowrap"}}>
+              {area} · {prod.name}
+            </div>
+          </div>
+
+          {sel&&<div style={{position:"absolute",bottom:16,background:W,borderRadius:8,padding:"6px 13px",boxShadow:"0 2px 10px rgba(0,0,0,0.1)",fontSize:12,color:"#666",display:"flex",gap:9,alignItems:"center"}}>
+            <Ic.mv s={12}/> Drag to move
+            <span style={{color:O,fontWeight:"bold"}}>{(sel.lbl||sel.type).slice(0,20)}</span>
+            <button onClick={()=>delLay(selId)} style={{background:"#ff4444",color:W,border:"none",borderRadius:4,padding:"2px 8px",cursor:"pointer",fontSize:11}}>Delete</button>
+          </div>}
+        </div>
+
+        {/* RIGHT */}
+        <div style={{background:W,display:"flex",flexDirection:"column",borderLeft:"1px solid #e8e8e8",overflow:"hidden"}}>
+          {/* tab bar */}
+          <div style={{display:"flex",borderBottom:"1px solid #e8e8e8",flexShrink:0}}>
+            {[{id:"art",ic:<Ic.img s={12}/>,lb:"Art"},{id:"txt",ic:<Ic.T s={12}/>,lb:"Text"},{id:"shp",ic:<span style={{fontSize:12}}>⬡</span>,lb:"Shapes"},{id:"col",ic:<Ic.pal s={12}/>,lb:"Colors"},{id:"lay",ic:<Ic.lay s={12}/>,lb:"Layers"}].map(t=>(
+              <button key={t.id} onClick={()=>setRtab(t.id)} style={{flex:1,padding:"9px 2px",background:"none",border:"none",borderBottom:`2px solid ${rtab===t.id?O:"transparent"}`,cursor:"pointer",color:rtab===t.id?O:"#aaa",fontSize:10,display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
+                {t.ic}<span>{t.lb}</span>
+              </button>
+            ))}
+          </div>
+
+          <div style={{flex:1,overflowY:"auto",padding:13}}>
+
+            {/* ART TAB */}
+            {rtab==="art"&&<div>
+              <button onClick={()=>artRef.current.click()} style={{width:"100%",background:"#fafafa",border:"2px dashed #e0e0e0",borderRadius:10,padding:"17px 10px",cursor:"pointer",textAlign:"center",marginBottom:13}}>
+                <Ic.up s={18} c={O} style={{display:"block",margin:"0 auto 5px"}}/>
+                <div style={{fontSize:12,fontWeight:"bold",color:"#333"}}>Upload Artwork</div>
+                <div style={{fontSize:10,color:"#aaa",marginTop:2}}>PNG, JPG, SVG · max 10MB</div>
+              </button>
+              {sel?.type==="img"&&<div style={{background:"#fafafa",borderRadius:8,padding:11}}>
+                <div style={{fontSize:11,fontWeight:"bold",marginBottom:7}}>Selected Artwork</div>
+                <img src={sel.src} alt="" style={{width:"100%",height:68,objectFit:"contain",background:W,borderRadius:5,marginBottom:7}}/>
+                <div style={{marginBottom:7}}>
+                  <div style={{fontSize:10,color:"#aaa",marginBottom:3}}>Opacity: {sel.op}%</div>
+                  <input type="range" min="0" max="100" value={sel.op} onChange={e=>updLay(sel.id,{op:+e.target.value})} style={{width:"100%",accentColor:O}}/>
+                </div>
+                <button onClick={()=>delLay(sel.id)} style={{width:"100%",padding:6,background:"#ff4444",color:W,border:"none",borderRadius:6,cursor:"pointer",fontSize:12}}>Remove</button>
+              </div>}
+              <div style={{background:"#fff8f4",borderRadius:8,padding:10,marginTop:11,border:"1px solid #ffe0cc"}}>
+                <div style={{fontSize:11,color:O,fontWeight:"bold",marginBottom:3}}>📐 Print Tips</div>
+                <div style={{fontSize:11,color:"#888",lineHeight:1.6}}>• Use 300 DPI or higher<br/>• PNG with transparency is best<br/>• Min 1000 × 1000 px</div>
+              </div>
+            </div>}
+
+            {/* TEXT TAB */}
+            {rtab==="txt"&&<div>
+              <div style={{marginBottom:9}}>
+                <span style={{color:"#aaa",fontSize:10,letterSpacing:"0.8px",display:"block",marginBottom:4,fontWeight:"bold"}}>TEXT CONTENT</span>
+                <input value={tv} onChange={e=>setTv(e.target.value)} style={{...iL}} placeholder="Your text here"/>
+              </div>
+              <div style={{marginBottom:9}}>
+                <span style={{color:"#aaa",fontSize:10,letterSpacing:"0.8px",display:"block",marginBottom:4,fontWeight:"bold"}}>FONT</span>
+                <select value={tf} onChange={e=>setTf(e.target.value)} style={{...iL}}>{FONTS.map(f=><option key={f}>{f}</option>)}</select>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:9}}>
+                <div>
+                  <span style={{color:"#aaa",fontSize:10,display:"block",marginBottom:3,fontWeight:"bold"}}>SIZE: {ts}pt</span>
+                  <input type="range" min="10" max="110" value={ts} onChange={e=>setTs(+e.target.value)} style={{width:"100%",accentColor:O}}/>
+                </div>
+                <div>
+                  <span style={{color:"#aaa",fontSize:10,display:"block",marginBottom:3,fontWeight:"bold"}}>COLOR</span>
+                  <input type="color" value={tc} onChange={e=>setTc(e.target.value)} style={{width:"100%",height:34,padding:2,border:"1px solid #e0e0e0",borderRadius:7,cursor:"pointer"}}/>
+                </div>
+              </div>
+              <div style={{background:"#f8f8f8",borderRadius:6,padding:10,textAlign:"center",marginBottom:9,minHeight:42,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden"}}>
+                <span style={{fontFamily:tf,fontSize:Math.min(ts,26),color:tc}}>{tv||"Preview"}</span>
+              </div>
+              <button onClick={addText} style={{...btnO}}><Ic.T s={13}/> Add to Canvas</button>
+            </div>}
+
+            {/* SHAPES TAB */}
+            {rtab==="shp"&&<div>
+              <div style={{marginBottom:11}}>
+                <span style={{color:"#aaa",fontSize:10,letterSpacing:"0.8px",display:"block",marginBottom:6,fontWeight:"bold"}}>FILL COLOR</span>
+                <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:5}}>
+                  {COLORS.map(c=><button key={c} onClick={()=>setSc(c)} style={{width:25,height:25,borderRadius:"50%",background:c,border:sc===c?"3px solid "+O:"1px solid #e0e0e0",cursor:"pointer",padding:0}}/>)}
+                  <input type="color" value={sc} onChange={e=>setSc(e.target.value)} style={{width:25,height:25,padding:1,border:"1px solid #e0e0e0",borderRadius:"50%",cursor:"pointer"}}/>
+                </div>
+              </div>
+              <span style={{color:"#aaa",fontSize:10,letterSpacing:"0.8px",display:"block",marginBottom:6,fontWeight:"bold"}}>CLICK TO ADD SHAPE</span>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:5,marginBottom:13}}>
+                {SHAPES.map(s=>(
+                  <button key={s.id} onClick={()=>addShp(s.id)} title={s.id}
+                    style={{aspectRatio:"1",background:"#fafafa",border:"1px solid #e8e8e8",borderRadius:8,cursor:"pointer",fontSize:18,display:"flex",alignItems:"center",justifyContent:"center",color:sc}}
+                    onMouseEnter={e=>{e.currentTarget.style.background="#fff8f4";e.currentTarget.style.borderColor=O;}}
+                    onMouseLeave={e=>{e.currentTarget.style.background="#fafafa";e.currentTarget.style.borderColor="#e8e8e8";}}>
+                    {s.lb}
+                  </button>
+                ))}
+              </div>
+              {sel?.type==="shp"&&<div style={{background:"#fafafa",borderRadius:8,padding:10}}>
+                <div style={{fontSize:11,fontWeight:"bold",marginBottom:6}}>Selected: {sel.shp}</div>
+                <div style={{marginBottom:6}}>
+                  <div style={{fontSize:10,color:"#aaa"}}>Opacity: {sel.op}%</div>
+                  <input type="range" min="0" max="100" value={sel.op} onChange={e=>updLay(sel.id,{op:+e.target.value})} style={{width:"100%",accentColor:O}}/>
+                </div>
+                <button onClick={()=>delLay(sel.id)} style={{width:"100%",padding:6,background:"#ff4444",color:W,border:"none",borderRadius:6,cursor:"pointer",fontSize:12}}>Remove</button>
+              </div>}
+            </div>}
+
+            {/* COLORS TAB */}
+            {rtab==="col"&&<div>
+              <span style={{color:"#aaa",fontSize:10,letterSpacing:"0.8px",display:"block",marginBottom:8,fontWeight:"bold"}}>PRODUCT COLOR</span>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:7,marginBottom:12}}>
+                {prod.colors.map(c=>(
+                  <button key={c.n} onClick={()=>setCol(c)} title={c.n}
+                    style={{aspectRatio:"1",borderRadius:8,background:c.h,border:col.n===c.n?"3px solid "+O:`1px solid ${c.b||"#e0e0e0"}`,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                    {col.n===c.n&&<Ic.ok s={13} c={c.h==="#FFFFFF"||c.h==="#F5E6C8"?"#555":W}/>}
+                  </button>
+                ))}
+              </div>
+              <div style={{textAlign:"center",fontSize:12,color:"#666",marginBottom:13}}>Selected: <strong>{col.n}</strong></div>
+              <div style={{background:"#fafafa",borderRadius:8,padding:11}}>
+                <div style={{fontSize:11,fontWeight:"bold",marginBottom:7}}>Brand Palette</div>
+                <div style={{display:"flex",flexWrap:"wrap",gap:5}}>
+                  {[["Brand Orange","#F96319"],["Charcoal","#1E1E1E"],["White","#FFFFFF"],["Navy","#1B3A6B"],["Red","#CC2936"],["Gold","#FFD700"]].map(([name,hex])=>(
+                    <div key={hex} style={{display:"flex",alignItems:"center",gap:4,padding:"3px 7px",background:W,borderRadius:5,border:"1px solid #e8e8e8",fontSize:11}}>
+                      <div style={{width:11,height:11,borderRadius:3,background:hex,border:"1px solid #e0e0e0",flexShrink:0}}/>{name}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>}
+
+            {/* LAYERS TAB */}
+            {rtab==="lay"&&<div>
+              {layers.length===0?(
+                <div style={{textAlign:"center",padding:"34px 14px",color:"#ccc"}}>
+                  <Ic.lay s={28} c="#ddd" style={{display:"block",margin:"0 auto 7px"}}/>
+                  <div style={{fontSize:13}}>No layers yet</div>
+                  <div style={{fontSize:11,marginTop:3}}>Upload art or add text / shapes</div>
+                </div>
+              ):(
+                <>
+                  <div style={{fontSize:10,color:"#ccc",marginBottom:7,letterSpacing:"0.6px"}}>{layers.length} LAYER{layers.length>1?"S":""} · CLICK TO SELECT</div>
+                  {[...layers].reverse().map(lay=>(
+                    <div key={lay.id} onClick={()=>setSelId(lay.id)}
+                      style={{display:"flex",alignItems:"center",gap:7,padding:"7px 9px",borderRadius:8,marginBottom:4,background:selId===lay.id?"#fff8f4":"#fafafa",border:`1px solid ${selId===lay.id?O:"#e8e8e8"}`,cursor:"pointer"}}>
+                      <span style={{fontSize:15}}>{lay.type==="img"?"🖼":lay.type==="txt"?"📝":"⬡"}</span>
+                      <div style={{flex:1,overflow:"hidden"}}>
+                        <div style={{fontSize:12,fontWeight:"bold",color:"#333",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{(lay.lbl||lay.type).slice(0,20)}</div>
+                        <div style={{fontSize:10,color:"#aaa"}}>{lay.type} · {lay.op}%</div>
+                      </div>
+                      <div style={{display:"flex",gap:2}}>
+                        <button onClick={e=>{e.stopPropagation();togVis(lay.id);}} style={{background:"none",border:"none",cursor:"pointer",padding:2,color:lay.vis?O:"#ccc",display:"flex"}}><Ic.eye s={13}/></button>
+                        <button onClick={e=>{e.stopPropagation();delLay(lay.id);}} style={{background:"none",border:"none",cursor:"pointer",padding:2,color:"#cc2200",display:"flex"}}><Ic.del s={13}/></button>
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>}
+
+          </div>
+        </div>
+      </div>
+
+      {/* WhatsApp FAB */}
+      <a href="https://wa.me/971000000000?text=Hi%20Next%20Print%20Studio!" target="_blank" rel="noreferrer"
+        style={{position:"fixed",bottom:20,right:20,width:48,height:48,borderRadius:"50%",background:"#25D366",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 4px 14px rgba(0,0,0,0.2)",textDecoration:"none",fontSize:20,zIndex:999}}>
+        💬
+      </a>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
